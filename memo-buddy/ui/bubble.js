@@ -54,6 +54,7 @@ function startTimer() {
 
 buddy.onBubble((b) => {
   current = b;
+  document.body.dataset.kind = b.kind;
   $('content').replaceChildren(...VIEWS[b.kind](b));
   $('bubble').classList.remove('pop');
   void $('bubble').offsetWidth; // 등장 동작을 다시 시작시킨다
@@ -61,7 +62,7 @@ buddy.onBubble((b) => {
   // 글꼴이 준비되기 전에 재면 높이가 모자라 말풍선이 잘린다.
   const family = getComputedStyle(document.body).fontFamily;
   Promise.all([400, 700].map((w) => document.fonts.load(`${w} 15px ${family}`, '가'))).catch(() => {}).then(() => {
-    if (current === b) buddy.bubbleReady(b.serial, Math.ceil(document.body.getBoundingClientRect().height));
+    if (current === b) buddy.bubbleReady(b.serial, Math.ceil(document.body.getBoundingClientRect().height), $('bubble').offsetWidth + 25);
   });
   startTimer();
 });
@@ -69,6 +70,7 @@ buddy.onBubblePlace(({ side, tail }) => {
   document.body.dataset.side = side;
   document.body.style.setProperty('--tail', `${tail}px`);
 });
+$('bubble').addEventListener('click', () => { if (current?.kind === 'chat') act('close'); });
 $('close').addEventListener('click', () => act('close'));
 $('bubble').addEventListener('mouseenter', () => { hovering = true; clearTimeout(hideTimer); });
 $('bubble').addEventListener('mouseleave', () => { hovering = false; startTimer(); });

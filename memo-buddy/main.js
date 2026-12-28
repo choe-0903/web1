@@ -200,18 +200,18 @@ function createBubble() {
   });
 }
 
-function placeBubble(height = bubble.getBounds().height) {
+function placeBubble({ width, height } = bubble.getBounds()) {
   const p = pet.getBounds();
   const area = screen.getDisplayMatching(p).workArea;
   const side = p.y - height + 10 >= area.y ? 'above' : 'below';
   const b = clamp({
-    x: p.x + p.width / 2 - BUBBLE_WIDTH / 2,
+    x: p.x + p.width / 2 - width / 2,
     y: side === 'above' ? p.y - height + 10 : p.y + p.height - 6,
-    width: BUBBLE_WIDTH, height,
+    width, height,
   });
   bubble.setBounds(b);
   // 꼬리 위치는 말풍선 본체(좌우 여백 12px 안쪽) 기준
-  const tail = Math.max(28, Math.min(p.x + p.width / 2 - b.x - 12, BUBBLE_WIDTH - 24 - 28));
+  const tail = Math.max(22, Math.min(p.x + p.width / 2 - b.x - 12, width - 24 - 22));
   bubble.webContents.send('bubble-place', { side, tail });
 }
 
@@ -406,9 +406,9 @@ async function removeMemo(id) {
 }
 handle('remove', removeMemo);
 
-handle('bubble-ready', (serial, height) => {
+handle('bubble-ready', (serial, height, width) => {
   if (bubbles.current?.serial !== serial) return;
-  placeBubble(Math.min(Math.max(Math.round(height), 60), 480));
+  placeBubble({ width: Math.min(Math.round(width), BUBBLE_WIDTH), height: Math.min(Math.round(height), 480) });
   bubble.showInactive();
 });
 

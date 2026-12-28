@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('buddy', {
   openLink: (url) => call('open-link', url),
   hidePanel: () => call('hide-panel'),
   togglePanel: () => call('toggle-panel'),
-  bubbleReady: (serial, height) => call('bubble-ready', serial, height),
+  bubbleReady: (serial, height, width) => call('bubble-ready', serial, height, width),
   bubbleAction: (serial, name, id) => call('bubble-action', serial, name, id),
   onWalk: (fn) => ipcRenderer.on('walk', (_e, w) => fn(w)),
   onBubble: (fn) => ipcRenderer.on('bubble', (_e, b) => fn(b)),
