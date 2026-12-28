@@ -23,7 +23,7 @@
       "ui/**"
     ],
     "win": {
-      "signAndEditExecutable": false
+      "icon": "build/icon.png", "signExecutable": false
     }
   }
 }

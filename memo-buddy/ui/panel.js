@@ -18,46 +18,98 @@ function notice(text) {
 }
 const attempt = (promise) => promise.catch((e) => notice(e.message));
 
+const DAY = 24 * 60 * 60 * 1000;
+const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+function dayName(date) {
+  const diff = Math.round((midnight(date) - midnight(new Date())) / DAY);
+  const near = { '-1': '어제', 0: '오늘', 1: '내일' }[diff];
+  if (near) return near;
+  const year = date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+  return date.toLocaleDateString('ko-KR', { ...year, month: 'long', day: 'numeric', weekday: 'short' });
+}
+const clock = (date) => date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+
 function formatDue(due) {
   const hasTime = due.includes('T');
-  return new Date(hasTime ? due : `${due}T00:00`).toLocaleString('ko-KR', {
-    month: 'long', day: 'numeric', weekday: 'short', ...(hasTime && { hour: 'numeric', minute: '2-digit' }),
-  });
+  const date = new Date(hasTime ? due : `${due}T00:00`);
+  return hasTime ? `${dayName(date)} ${clock(date)}` : dayName(date);
 }
 
+const ICONS = {
+  trash: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5',
+  link: 'M6.5 9.5l3-3M7.5 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M8.5 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1',
+  file: 'M9 2H4.5v12h7V4.5zM9 2v2.5h2.5',
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+const chip = (name, text, title, onclick) => el('button', { title, onclick }, icon(name), el('span', { textContent: text }));
+
+const opened = new Set(); // 원문을 펼쳐 둔 메모. 다시 그려도 유지한다.
+
 function card(memo) {
-  const links = [...new Set(memo.body.match(/https?:\/\/[^\s<>"']+/g) ?? [])];
-  const node = el('article', {},
-    el('strong', { textContent: memo.title }),
-    el('div', {}, el('small', {
-      textContent: [memo.category, new Date(memo.created).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }), memo.due && `기한 ${formatDue(memo.due)}`].filter(Boolean).join(' · '),
-    })));
-  if (memo.status === 'pending') node.append(el('p', { textContent: 'Claude가 정리하는 중…' }));
+  const trash = el('button', { className: 'icon', title: '휴지통으로 보내기', onclick: () => attempt(buddy.remove(memo.id)) }, icon('trash'));
+  trash.setAttribute('aria-label', `${memo.title} 휴지통으로 보내기`);
+  const node = el('article', {}, el('div', { className: 'row' }, el('h3', { textContent: memo.title }), trash));
+  if (memo.due) node.append(el('p', { className: 'due', textContent: formatDue(memo.due) }));
+  if (memo.status === 'pending') node.append(el('p', { className: 'working', textContent: 'Claude가 정리하고 있어요' }));
   if (memo.status === 'failed') {
-    node.append(el('p', { textContent: `원문은 저장했지만 정리하지 못했어요. ${memo.error}` }),
-      el('button', { textContent: '다시 정리', onclick: () => attempt(buddy.retry(memo.id)) }));
+    node.append(el('p', { className: 'summary', textContent: `원문은 저장했지만 정리하지 못했어요. ${memo.error}` }),
+      el('button', { className: 'text', textContent: '다시 정리', onclick: () => attempt(buddy.retry(memo.id)) }));
   }
-  if (memo.summary) node.append(el('p', { textContent: memo.summary }));
-  memo.todos.forEach((todo, i) => node.append(el('label', { className: todo.done ? 'done' : '' },
+  if (memo.summary) node.append(el('p', { className: 'summary', textContent: memo.summary }));
+  memo.todos.forEach((todo, i) => node.append(el('label', { className: todo.done ? 'todo checked' : 'todo' },
     el('input', { type: 'checkbox', checked: todo.done, onchange: (e) => attempt(buddy.toggleTodo(memo.id, i, e.target.checked)) }),
-    ` ${todo.text}${todo.due ? ` (${formatDue(todo.due)})` : ''}`)));
-  if (memo.body.trim()) node.append(el('details', {}, el('summary', { textContent: '원문' }), el('p', { textContent: memo.body })));
-  for (const url of links) node.append(el('button', { textContent: `링크 열기: ${url.slice(0, 60)}`, onclick: () => attempt(buddy.openLink(url)) }));
-  for (const name of memo.attachments) node.append(el('button', { textContent: `파일 보기: ${name}`, onclick: () => attempt(buddy.showFile(memo.id, name)) }));
-  node.append(el('button', { textContent: '휴지통으로', onclick: () => attempt(buddy.remove(memo.id)) }));
+    el('span', { textContent: todo.due && todo.due !== memo.due ? `${todo.text} (${formatDue(todo.due)})` : todo.text }))));
+
+  const links = [...new Set(memo.body.match(/https?:\/\/[^\s<>"']+/g) ?? [])].filter((u) => URL.canParse(u));
+  const chips = [
+    ...links.map((u) => chip('link', new URL(u).host, u, () => attempt(buddy.openLink(u)))),
+    ...memo.attachments.map((name) => chip('file', name, `${name} 폴더에서 보기`, () => attempt(buddy.showFile(memo.id, name)))),
+  ];
+  if (chips.length) node.append(el('div', { className: 'chips' }, ...chips));
+  if (memo.body.trim() && memo.status === 'done') {
+    const details = el('details', { open: opened.has(memo.id) }, el('summary', { textContent: '원문 보기' }), el('p', { textContent: memo.body }));
+    details.addEventListener('toggle', () => (details.open ? opened.add(memo.id) : opened.delete(memo.id)));
+    node.append(details);
+  }
+  node.append(el('p', { className: 'meta', textContent: [memo.category, clock(new Date(memo.created))].filter(Boolean).join(', ') }));
   return node;
 }
 
 function draw() {
+  const list = $('list');
+  if (!memos.length) {
+    list.replaceChildren(el('div', { className: 'empty' }, pouch(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
+      el('p', { textContent: '글, 링크, 파일을 주머니에 끌어다 놓거나 위에 적어 보세요.' })));
+    return;
+  }
+  const nodes = [];
+  let day = null;
+  // 찾기 결과는 관련도 순이라 날짜로 묶지 않는다.
   const shown = found ? found.map((id) => memos.find((m) => m.id === id)).filter(Boolean) : memos;
-  $('list').replaceChildren(...shown.map(card));
-  if (!memos.length) $('list').textContent = '아직 메모가 없어요. 캐릭터 위에 글이나 파일을 끌어다 놓아 보세요.';
+  for (const memo of shown) {
+    const name = dayName(new Date(memo.created));
+    if (!found && name !== day) nodes.push(el('h2', { textContent: name }));
+    day = name;
+    nodes.push(card(memo));
+  }
+  const top = list.scrollTop;
+  list.replaceChildren(...nodes);
+  list.scrollTop = top;
 }
 
 async function refresh() {
   const state = await buddy.state();
   memos = state.memos;
-  $('hint').textContent = state.shortcut ? `어디서든 ${state.shortcut}로 열기` : '단축키를 다른 프로그램이 쓰고 있어요. 캐릭터를 눌러 여세요.';
+  $('hint').textContent = state.shortcut ? state.shortcut : '단축키 사용 불가';
   draw();
 }
 
@@ -77,7 +129,7 @@ async function ask() {
   if (!question) return notice('찾고 싶은 내용을 적어 주세요.');
   $('ask').disabled = true;
   $('answer').hidden = false;
-  $('answer-text').textContent = '찾는 중…';
+  $('answer-text').textContent = '메모를 찾고 있어요';
   try {
     const r = await buddy.ask(question);
     $('answer-text').textContent = r.answer;
@@ -102,6 +154,7 @@ input.addEventListener('paste', (e) => {
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) buddy.hidePanel(); });
 
+$('drop').prepend(pouch());
 acceptDrops({
   onHover: (on) => { document.body.dataset.drop = on; },
   onSaved: () => { showAll(); notice('저장했어요.'); },

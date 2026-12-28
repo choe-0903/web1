@@ -1,4 +1,5 @@
 const pet = document.getElementById('pet');
+pet.append(pouch());
 let status = { pending: 0, failed: 0 };
 let hover = false;
 let flash = null;
@@ -7,7 +8,6 @@ let flashTimer;
 function draw() {
   const state = hover ? 'hover' : flash ?? (status.pending ? 'busy' : status.failed ? 'failed' : 'idle');
   pet.dataset.state = state;
-  pet.textContent = { hover: '📥', saved: '✅', error: '⚠️', busy: '⏳', failed: '⚠️', idle: '📝' }[state];
 }
 
 function show(state, title) {

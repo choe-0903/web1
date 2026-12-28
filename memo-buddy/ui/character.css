@@ -1,0 +1,40 @@
+.pouch { display: block; }
+.pouch svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pouch .cloth { fill: #35a88d; }
+.pouch .cloth-dark { fill: #24806c; }
+.pouch .rim { fill: #58c4aa; }
+.pouch .inside { fill: #0e3d34; }
+.pouch .ground { fill: #000; opacity: .16; transform-origin: 52px 107px; }
+.pouch path { stroke-linecap: round; stroke-linejoin: round; }
+.pouch .fold { fill: none; stroke: #17594b; stroke-width: 1.8; }
+.pouch .shine { fill: none; stroke: #8fe0cb; stroke-width: 4; }
+.pouch .cord path { fill: none; stroke: #9c2f63; stroke-width: 3; }
+.pouch .cord > path { stroke-width: 5.5; }
+.pouch .cord .tuft { stroke: #c64a85; stroke-width: 5.5; stroke-linecap: butt; }
+.pouch .cheek { fill: #f7a39b; opacity: .85; }
+.pouch .eyes-open { fill: #0f2f29; }
+.pouch .glint { fill: #fff; }
+.pouch .line { fill: none; stroke: #0f2f29; stroke-width: 2.6; }
+
+.pouch :is(.top-open, .cord-open, .eyes-happy, .brows-worried, .mouth-worried) { display: none; }
+[data-state="hover"] .pouch :is(.top-closed, .cord-closed) { display: none; }
+[data-state="hover"] .pouch :is(.top-open, .cord-open) { display: inline; }
+[data-state="saved"] .pouch .eyes-open { display: none; }
+[data-state="saved"] .pouch .eyes-happy { display: inline; }
+:is([data-state="error"], [data-state="failed"]) .pouch .mouth-smile { display: none; }
+:is([data-state="error"], [data-state="failed"]) .pouch :is(.brows-worried, .mouth-worried) { display: inline; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #pet .float { animation: bob 3.6s ease-in-out infinite; }
+  #pet .ground { animation: ground 3.6s ease-in-out infinite; }
+  .pouch .eyes-open { transform-origin: 52px 75px; animation: blink 5.2s infinite; }
+  .pouch .tassels { transform-origin: 67px 43px; animation: sway 3.6s ease-in-out infinite; }
+  [data-state="saved"] .pouch .float { transform-origin: 52px 103px; animation: gulp .5s ease-out; }
+  [data-state="busy"] .pouch .eyes-open { animation: look 1.8s ease-in-out infinite; }
+}
+@keyframes bob { 50% { transform: translateY(-4px); } }
+@keyframes ground { 50% { transform: scaleX(.86); } }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
+@keyframes sway { 50% { transform: rotate(7deg); } }
+@keyframes gulp { 30% { transform: scale(1.09, .88); } 65% { transform: scale(.95, 1.06); } }
+@keyframes look { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }

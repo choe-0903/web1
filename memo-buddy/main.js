@@ -1,12 +1,12 @@
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Store } = require('./lib/store');
 const claude = require('./lib/claude');
 
 const SHORTCUT = 'Control+Alt+M';
-const PET = { width: 88, height: 88 };
-const PANEL = { width: 380, height: 560 };
+const PET = { width: 104, height: 112 };
+const PANEL = { width: 404, height: 604 }; // 그림자 여백 12px 포함
 const WANDER = { wait: Number(process.env.MEMO_BUDDY_WANDER_MS) || 15_000, glide: 6_000 };
 const MAX_FILE = 100 * 1024 * 1024;
 
@@ -109,7 +109,7 @@ function glide() {
 }
 
 function createPanel() {
-  panel = createWindow('panel.html', PANEL);
+  panel = createWindow('panel.html', { ...PANEL, transparent: true, hasShadow: false });
   panel.on('close', (e) => { if (!app.isQuitting) { e.preventDefault(); panel.hide(); } });
 }
 app.on('before-quit', () => { app.isQuitting = true; });
@@ -135,8 +135,7 @@ function showPanel() {
 function keepPetVisible() { pet.setBounds(clamp(pet.getBounds())); }
 
 function createTray() {
-  // 16x16 단색 사각형 임시 아이콘 (디자인 적용 때 교체)
-  tray = new Tray(nativeImage.createFromBitmap(Buffer.alloc(16 * 16 * 4, 0xff), { width: 16, height: 16 }));
+  tray = new Tray(path.join(__dirname, 'ui', 'tray.png'));
   tray.setToolTip('메모 비서');
   tray.on('click', showPanel);
   const items = [
