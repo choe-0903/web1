@@ -110,7 +110,7 @@ function draw() {
   drawTags();
   if (!memos.length) {
     list.replaceChildren(el('div', { className: 'empty' }, ray(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
-      el('p', { textContent: '글, 링크, 파일을 가오리에게 끌어다 놓거나 위에 적어 보세요.' })));
+      el('p', { textContent: '글, 링크, 파일을 Raymo에게 끌어다 놓거나 위에 적어 보세요.' })));
     return;
   }
   const nodes = [];

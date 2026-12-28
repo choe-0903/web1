@@ -58,7 +58,8 @@ buddy.onBubble((b) => {
   void $('bubble').offsetWidth; // 등장 동작을 다시 시작시킨다
   $('bubble').classList.add('pop');
   // 글꼴이 준비되기 전에 재면 높이가 모자라 말풍선이 잘린다.
-  document.fonts.load('15px Gamdasal', '가').catch(() => {}).then(() => {
+  const family = getComputedStyle(document.body).fontFamily;
+  Promise.all([400, 700].map((w) => document.fonts.load(`${w} 15px ${family}`, '가'))).catch(() => {}).then(() => {
     if (current === b) buddy.bubbleReady(b.serial, Math.ceil(document.body.getBoundingClientRect().height));
   });
   startTimer();

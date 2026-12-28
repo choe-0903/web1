@@ -276,6 +276,6 @@ function pixels(name) {
 function ray() {
   const holder = document.createElement('span');
   holder.className = 'ray';
-  holder.innerHTML = `<svg viewBox="-3 -2 25.6 20.8" shape-rendering="crispEdges" aria-hidden="true"><g class="flip"><g class="jump">${Object.keys(SPRITE).map(pixels).join('')}</g></g></svg>`;
+  holder.innerHTML = `<svg viewBox="-3 -2 26 21" shape-rendering="crispEdges" aria-hidden="true"><g class="flip"><g class="jump">${Object.keys(SPRITE).map(pixels).join('')}</g></g></svg>`;
   return holder;
 }

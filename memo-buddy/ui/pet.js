@@ -41,6 +41,14 @@ pet.addEventListener('pointerup', release);
 pet.addEventListener('pointercancel', release);
 pet.addEventListener('click', () => { if (!moved) buddy.togglePanel(); moved = false; });
 
+let wheelAt = 0;
+pet.addEventListener('wheel', (e) => {
+  if (e.timeStamp - wheelAt < 180 || !e.deltaY) return; // 터치패드는 휠을 잘게 나눠 보낸다
+  wheelAt = e.timeStamp;
+  buddy.resizePet(e.deltaY < 0 ? 1 : -1);
+}, { passive: true });
+pet.addEventListener('contextmenu', () => buddy.petMenu());
+
 acceptDrops({
   onHover: (on) => { hover = on; draw(); },
   onSaved: () => show('saved', '저장했어요'),

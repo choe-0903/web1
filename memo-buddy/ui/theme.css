@@ -1,24 +1,27 @@
+@font-face { font-family: Neujot; src: url(font/Neujot-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Neujot; src: url(font/Neujot-Bold.ttf); font-weight: 700; }
 /* 굵은 파일이 없는 글꼴이라 굵은 글씨는 브라우저가 획을 두껍게 그린다. */
 @font-face { font-family: Gamdasal; src: url(font/Gamdasal.ttf); font-weight: 400; }
 /* 색은 모두 가오리의 회색에서 가져온다. */
 :root {
   color-scheme: light dark;
+  --font: Neujot;
   --surface: light-dark(#fff, #484852);
   --field: light-dark(#e9e9ef, #565661);
   --ink: light-dark(#34353f, #f1f1f5);
-  --muted: light-dark(#62636f, #bdbdc9);
+  --muted: light-dark(#50515d, #c3c3ce);
   --fill: light-dark(#3b3c44, #d3d3da);
   --on-fill: light-dark(#fff, #2a2b32);
   --card: light-dark(rgb(255 255 255 / .74), rgb(255 255 255 / .08));
   --chip: light-dark(rgb(185 185 196 / .32), rgb(255 255 255 / .11));
   --rim: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .13));
-  --top: light-dark(#cbcbd5, #41414b);
-  --bottom: light-dark(#f3f3f6, #2d2d35);
+  --sheet: linear-gradient(168deg, light-dark(#b7b7c5, #51515d), light-dark(#e1e1e8, #383842) 50%, light-dark(#fff, #24242a));
 }
+[data-font="gamdasal"] { --font: Gamdasal; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
-body { padding: 12px; color: var(--ink); font: 15px/1.42 Gamdasal, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+body { padding: 12px; color: var(--ink); font: 15px/1.42 var(--font), "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, p { margin: 0; }
 button { font: inherit; color: inherit; border: 0; border-radius: 11px; background: none; padding: 6px 13px; cursor: pointer; }
 button:hover { background: var(--field); }

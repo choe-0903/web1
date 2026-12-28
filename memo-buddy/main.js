@@ -8,7 +8,7 @@ const { parseTags } = require('./lib/tags');
 const { Bubbles } = require('./lib/bubbles');
 
 const SHORTCUT = 'Control+Alt+M';
-const PET = { width: 136, height: 112 };
+const SIZES = { 2: '아주 작게', 3: '작게', 4: '보통', 5: '크게' }; // 그림 한 칸을 화면 몇 픽셀로 그릴지
 const PANEL = { width: 404, height: 604 }; // 그림자 여백 12px 포함
 const BUBBLE_WIDTH = 324;
 const CHECK_EVERY = 20_000;
@@ -18,8 +18,9 @@ const MAX_FILE = 100 * 1024 * 1024;
 let store, pet, panel, bubble, bubbles, tray, settingsFile;
 let dragTimer = null;
 let shortcutOk = true;
-let settings = { wander: true, bubbles: true, digestDay: null };
+let settings = { wander: true, bubbles: true, font: 'neujot', size: 3, digestDay: null };
 let glideTimer = null;
+let menu;
 const queue = [];
 let working = false;
 
@@ -30,8 +31,10 @@ else {
 }
 
 function start() {
-  app.setAppUserModelId('com.choe0903.memobuddy');
-  store = new Store(process.env.MEMO_BUDDY_DIR || path.join(app.getPath('home'), 'MemoBuddy'));
+  app.setAppUserModelId('com.choe0903.noteray');
+  // 이름을 바꾸기 전부터 쓰던 메모 폴더가 있으면 그대로 쓴다.
+  const old = path.join(app.getPath('home'), 'MemoBuddy');
+  store = new Store(process.env.MEMO_BUDDY_DIR || (fs.existsSync(old) ? old : path.join(app.getPath('home'), 'Noteray')));
   settingsFile = path.join(app.getPath('userData'), 'settings.json');
   try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile, 'utf8')) }; } catch { /* 첫 실행 */ }
   createPet();
@@ -61,6 +64,7 @@ function createWindow(file, options) {
   win.setAlwaysOnTop(true, 'floating');
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('did-finish-load', () => win.webContents.send('font', settings.font));
   win.loadFile(path.join(__dirname, 'ui', file));
   return win;
 }
@@ -74,7 +78,22 @@ function clamp(bounds) {
   };
 }
 
+// 그림은 26x21칸이고 둘레에 여백 4px이 있다.
+const petSize = () => ({ width: 26 * settings.size + 8, height: 21 * settings.size + 8 });
+
+function setPetSize(size) {
+  if (!SIZES[size] || size === settings.size) return;
+  const b = pet.getBounds();
+  saveSettings({ size });
+  const s = petSize();
+  pet.setBounds(clamp({ x: b.x + (b.width - s.width) / 2, y: b.y + (b.height - s.height) / 2, ...s }));
+  if (panel.isVisible()) placePanel();
+  if (bubble.isVisible()) placeBubble();
+  updateMenu();
+}
+
 function createPet() {
+  const PET = petSize();
   const area = screen.getPrimaryDisplay().workArea;
   let pos = { x: area.x + area.width - PET.width - 24, y: area.y + area.height - PET.height - 24 };
   if (Number.isFinite(settings.x) && Number.isFinite(settings.y)) pos = { x: settings.x, y: settings.y };
@@ -113,7 +132,7 @@ function glide() {
     const t = Math.min((Date.now() - began) / WANDER.glide, 1);
     if (!canWander() || t === 1) { clearInterval(glideTimer); glideTimer = null; pet.webContents.send('walk', { on: false }); return; }
     const ease = t * t * (3 - 2 * t);
-    pet.setBounds({ x: Math.round(from.x + (to.x - from.x) * ease), y: Math.round(from.y + (to.y - from.y) * ease), ...PET });
+    pet.setBounds({ x: Math.round(from.x + (to.x - from.x) * ease), y: Math.round(from.y + (to.y - from.y) * ease), ...petSize() });
   }, 33);
 }
 
@@ -211,16 +230,35 @@ function pruneBubbles() {
   });
 }
 
+const FONTS = { neujot: '느좋체', gamdasal: '감다살체' };
+
+function setFont(font) {
+  saveSettings({ font });
+  for (const win of [panel, bubble]) win.webContents.send('font', font);
+}
+
 function createTray() {
   tray = new Tray(path.join(__dirname, 'ui', 'tray.png'));
-  tray.setToolTip('메모 비서');
+  tray.setToolTip('Noteray');
   tray.on('click', showPanel);
+  updateMenu();
+}
+
+function updateMenu() {
   const items = [
     { label: '메모 열기', click: showPanel },
     { label: '메모 폴더 열기', click: () => shell.openPath(store.root) },
     {
       label: '말풍선과 알림', type: 'checkbox', checked: settings.bubbles,
       click: (item) => { saveSettings({ bubbles: item.checked }); pruneBubbles(); checkReminders(); },
+    },
+    {
+      label: 'Raymo 크기',
+      submenu: Object.entries(SIZES).map(([n, label]) => ({ label, type: 'radio', checked: settings.size === Number(n), click: () => setPetSize(Number(n)) })),
+    },
+    {
+      label: '글꼴',
+      submenu: Object.entries(FONTS).map(([id, label]) => ({ label, type: 'radio', checked: settings.font === id, click: () => setFont(id) })),
     },
     { label: '혼자 떠다니기', type: 'checkbox', checked: settings.wander, click: (item) => saveSettings({ wander: item.checked }) },
   ];
@@ -232,7 +270,8 @@ function createTray() {
     });
   }
   items.push({ type: 'separator' }, { label: '끝내기', click: () => app.quit() });
-  tray.setContextMenu(Menu.buildFromTemplate(items));
+  menu = Menu.buildFromTemplate(items);
+  tray.setContextMenu(menu);
 }
 
 // ---------- 메모 정리 ----------
@@ -359,6 +398,8 @@ handle('open-link', (url) => {
   if (['http:', 'https:'].includes(new URL(url).protocol)) return shell.openExternal(url);
 });
 
+handle('resize-pet', (step) => setPetSize(settings.size + Math.sign(step)));
+handle('pet-menu', () => menu.popup());
 handle('hide-panel', () => panel.hide());
 handle('toggle-panel', () => (panel.isVisible() ? panel.hide() : showPanel()));
 
@@ -370,7 +411,7 @@ ipcMain.on('drag-start', () => {
   const { x, y } = pet.getBounds();
   dragTimer = setInterval(() => {
     const now = screen.getCursorScreenPoint();
-    pet.setBounds({ x: x + now.x - from.x, y: y + now.y - from.y, ...PET });
+    pet.setBounds({ x: x + now.x - from.x, y: y + now.y - from.y, ...petSize() });
     if (panel.isVisible()) placePanel();
     if (bubble.isVisible()) placeBubble();
   }, 16);

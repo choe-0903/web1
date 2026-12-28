@@ -15,6 +15,8 @@ async function describe(file) {
   return { name, data: new Uint8Array(await file.arrayBuffer()) };
 }
 
+ipcRenderer.on('font', (_e, font) => { document.documentElement.dataset.font = font; });
+
 contextBridge.exposeInMainWorld('buddy', {
   state: () => call('state'),
   add: async (body, files = []) => call('add', body, await Promise.all(files.map(describe))),
@@ -32,6 +34,8 @@ contextBridge.exposeInMainWorld('buddy', {
   onBubble: (fn) => ipcRenderer.on('bubble', (_e, b) => fn(b)),
   onBubblePlace: (fn) => ipcRenderer.on('bubble-place', (_e, p) => fn(p)),
   onFocusMemo: (fn) => ipcRenderer.on('focus-memo', (_e, id) => fn(id)),
+  resizePet: (step) => call('resize-pet', step),
+  petMenu: () => call('pet-menu'),
   dragStart: () => ipcRenderer.send('drag-start'),
   dragEnd: () => ipcRenderer.send('drag-end'),
   onChanged: (fn) => ipcRenderer.on('changed', (_e, s) => fn(s)),

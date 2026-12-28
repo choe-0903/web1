@@ -1,7 +1,7 @@
 {
-  "name": "memo-buddy",
+  "name": "noteray",
   "version": "0.3.0",
-  "description": "바탕화면에 떠다니는 Claude 메모 비서",
+  "description": "바탕화면에 떠다니는 Claude 메모 앱",
   "author": "choe-0903",
   "private": true,
   "main": "main.js",
@@ -14,8 +14,8 @@
     "electron": "45.8.2"
   },
   "build": {
-    "appId": "com.choe0903.memobuddy",
-    "productName": "MemoBuddy",
+    "appId": "com.choe0903.noteray",
+    "productName": "Noteray",
     "files": [
       "main.js",
       "preload.js",
