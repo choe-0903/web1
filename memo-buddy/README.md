@@ -37,4 +37,4 @@ npm start
 
 ## 글꼴
 
-화면 글꼴은 그리운 묘은흘림입니다. 재배포 조건을 확인하지 못해 저장소에는 넣지 않았습니다. 직접 빌드하려면 원본 파일을 `ui/font/Griun_MyoeunHeullim-Rg.ttf`에 두세요. 없으면 컴퓨터에 설치된 글꼴이나 Pretendard로 보입니다.
+화면 글꼴은 디셋(Disset)의 감다살체이고, SIL Open Font License 1.1을 따릅니다. 전문은 `ui/font/Gamdasal-LICENSE.txt`에 있습니다.

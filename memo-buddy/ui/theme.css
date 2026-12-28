@@ -1,6 +1,5 @@
-/* 손글씨 글꼴 파일이 없으면 컴퓨터에 설치된 것, 그것도 없으면 Pretendard를 쓴다. */
-@font-face { font-family: Heullim; src: url(font/Griun_MyoeunHeullim-Rg.ttf), local("Griun Myoeun Heullim"); }
-@font-face { font-family: Pretendard; src: url(font/PretendardVariable.woff2) format("woff2"); font-weight: 45 920; }
+/* 굵은 파일이 없는 글꼴이라 굵은 글씨는 브라우저가 획을 두껍게 그린다. */
+@font-face { font-family: Gamdasal; src: url(font/Gamdasal.ttf); font-weight: 400; }
 /* 색은 모두 가오리의 회색에서 가져온다. */
 :root {
   color-scheme: light dark;
@@ -19,10 +18,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
-body { padding: 12px; color: var(--ink); font: 15px/1.42 Heullim, Pretendard, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+body { padding: 12px; color: var(--ink); font: 15px/1.42 Gamdasal, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, p { margin: 0; }
-/* 손글씨 글꼴은 글자가 줄 위쪽에 놓여 버튼 안에서 조금 내려 준다. */
-button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 11px; background: none; padding: 8px 13px 5px; cursor: pointer; }
+button { font: inherit; color: inherit; border: 0; border-radius: 11px; background: none; padding: 6px 13px; cursor: pointer; }
 button:hover { background: var(--field); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }

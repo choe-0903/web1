@@ -11,7 +11,7 @@ body { padding: 14px 12px; }
 .actions button:not(.primary) { background: var(--card); }
 .actions button:not(.primary):hover { background: var(--field); }
 .items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 5px -8px 0; }
-.items button { display: flex; gap: 10px; width: 100%; padding: 5px 8px 3px; text-align: left; font-weight: 400; }
+.items button { display: flex; gap: 10px; width: 100%; padding: 4px 8px; text-align: left; font-weight: 400; }
 .items span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .items span:last-child { flex: none; color: var(--muted); font-size: 14px; }
 #tail { position: absolute; left: var(--tail, 50%); top: calc(100% - 1px); width: 22px; height: 12px; margin-left: -11px; fill: light-dark(#f3f3f6, #35353e); stroke: none; }
