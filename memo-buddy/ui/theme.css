@@ -1,27 +1,33 @@
+/* 손글씨 글꼴 파일이 없으면 컴퓨터에 설치된 것, 그것도 없으면 Pretendard를 쓴다. */
+@font-face { font-family: Heullim; src: url(font/Griun_MyoeunHeullim-Rg.ttf), local("Griun Myoeun Heullim"); }
 @font-face { font-family: Pretendard; src: url(font/PretendardVariable.woff2) format("woff2"); font-weight: 45 920; }
+/* 색은 모두 가오리의 회색에서 가져온다. */
 :root {
   color-scheme: light dark;
-  --surface: light-dark(#fff, #06202f);
-  --field: light-dark(#edf6fa, #0f3145);
-  --line: light-dark(#cfe0e9, #1f4a62);
-  --ink: light-dark(#00243d, #e8f4f9);
-  --muted: light-dark(#4d6675, #9dbccb);
-  --blue: light-dark(#0a6e93, #6cc8e6);
-  --fill: light-dark(#00243d, #42b0d5);
-  --on-fill: light-dark(#fff, #00243d);
-  --alert: light-dark(#b8370f, #ff9d7a);
+  --surface: light-dark(#fff, #484852);
+  --field: light-dark(#e9e9ef, #565661);
+  --ink: light-dark(#34353f, #f1f1f5);
+  --muted: light-dark(#62636f, #bdbdc9);
+  --fill: light-dark(#3b3c44, #d3d3da);
+  --on-fill: light-dark(#fff, #2a2b32);
+  --card: light-dark(rgb(255 255 255 / .74), rgb(255 255 255 / .08));
+  --chip: light-dark(rgb(185 185 196 / .32), rgb(255 255 255 / .11));
+  --rim: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .13));
+  --top: light-dark(#cbcbd5, #41414b);
+  --bottom: light-dark(#f3f3f6, #2d2d35);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
-body { padding: 12px; color: var(--ink); font: 14px/1.55 Pretendard, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+body { padding: 12px; color: var(--ink); font: 15px/1.42 Heullim, Pretendard, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, p { margin: 0; }
-button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 4px; background: none; padding: 6px 12px; cursor: pointer; }
+/* 손글씨 글꼴은 글자가 줄 위쪽에 놓여 버튼 안에서 조금 내려 준다. */
+button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 11px; background: none; padding: 8px 13px 5px; cursor: pointer; }
 button:hover { background: var(--field); }
 button:disabled { opacity: .5; cursor: default; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }
 .primary { background: var(--fill); color: var(--on-fill); }
-.primary:hover { background: color-mix(in srgb, var(--fill) 85%, #42b0d5); }
+.primary:hover { background: color-mix(in srgb, var(--fill) 85%, var(--muted)); }
 .icon { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--muted); }
 svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .icon svg { width: 16px; height: 16px; }

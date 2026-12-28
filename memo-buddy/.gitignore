@@ -1,2 +1,4 @@
 node_modules/
 dist/
+# 재배포 조건을 확인하지 못한 글꼴이라 저장소에 올리지 않는다 (README 참고)
+ui/font/Griun_*.ttf
