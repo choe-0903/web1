@@ -6,14 +6,16 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="character.css">
 <link rel="stylesheet" href="panel.css">
+<div id="edges" aria-hidden="true"><i data-edge="n"></i><i data-edge="s"></i><i data-edge="e"></i><i data-edge="w"></i><i data-edge="ne"></i><i data-edge="nw"></i><i data-edge="se"></i><i data-edge="sw"></i></div>
 <div id="sheet">
   <header>
     <h1>Noteray</h1>
     <small id="hint"></small>
+    <button id="full" class="icon" aria-label="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="grow" d="M9.5 3H13v3.5M13 3L9 7M6.5 13H3V9.5M3 13l4-4"/><path class="shrink" d="M12.5 7H9V3.5M9 7l4-4M3.5 9H7v3.5M7 9l-4 4"/></svg></button>
     <button id="close" class="icon" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   </header>
   <form id="form">
-    <textarea id="input" rows="3" aria-label="메모나 질문" placeholder="메모하거나 물어보세요. #태그도 달 수 있어요"></textarea>
+    <textarea id="input" rows="1" aria-label="메모나 질문" placeholder="메모하거나 물어보세요. #태그도 달 수 있어요"></textarea>
     <div class="actions">
       <button type="button" id="ask">메모에서 찾기</button>
       <button type="submit" class="primary">메모하기 <kbd>Enter</kbd></button>

@@ -4,23 +4,29 @@ const path = require('node:path');
 const { Store } = require('./lib/store');
 const claude = require('./lib/claude');
 const remind = require('./lib/remind');
+const chat = require('./lib/chat');
 const { parseTags } = require('./lib/tags');
 const { Bubbles } = require('./lib/bubbles');
 
 const SHORTCUT = 'Control+Alt+M';
 const SIZES = { 2: '아주 작게', 3: '작게', 4: '보통', 5: '크게' }; // 그림 한 칸을 화면 몇 픽셀로 그릴지
-const PANEL = { width: 404, height: 604 }; // 그림자 여백 12px 포함
+const PANEL = { width: 404, height: 604 }; // 처음 크기. 그림자 여백 12px 포함
+const PANEL_MIN = { width: 324, height: 364 };
 const BUBBLE_WIDTH = 324;
 const CHECK_EVERY = 20_000;
 const WANDER = { wait: Number(process.env.MEMO_BUDDY_WANDER_MS) || 15_000, glide: 6_000 };
+const CHAT = { gap: Number(process.env.MEMO_BUDDY_CHAT_MS), away: 180, afterBubble: 3 * 60_000 }; // away는 초
 const MAX_FILE = 100 * 1024 * 1024;
 
 let store, pet, panel, bubble, bubbles, tray, settingsFile;
 let dragTimer = null;
 let shortcutOk = true;
-let settings = { wander: true, bubbles: true, font: 'neujot', size: 3, digestDay: null };
+let settings = { wander: true, bubbles: true, font: 'neujot', size: 3, chat: 'some', chatDay: null, said: [], digestDay: null };
 let glideTimer = null;
 let menu;
+let sizeTimer = null;
+let panelFull = false;
+let chatAt = 0;
 const queue = [];
 let working = false;
 
@@ -145,12 +151,21 @@ app.on('before-quit', () => { app.isQuitting = true; });
 function placePanel() {
   const p = pet.getBounds();
   const area = screen.getDisplayMatching(p).workArea;
-  const left = p.x - PANEL.width - 8;
+  if (panelFull) { panel.setBounds(area); return; }
+  const want = settings.panel ?? PANEL;
+  const size = { width: Math.min(want.width, area.width), height: Math.min(want.height, area.height) };
+  const left = p.x - size.width - 8;
   panel.setBounds(clamp({
     x: left >= area.x ? left : p.x + p.width + 8,
-    y: p.y + p.height - PANEL.height,
-    ...PANEL,
+    y: p.y + p.height - size.height,
+    ...size,
   }));
+}
+
+function setPanelFull(on) {
+  panelFull = on;
+  placePanel();
+  panel.webContents.send('panel-full', on);
 }
 
 function showPanel() {
@@ -181,7 +196,7 @@ function createBubble() {
   });
   bubble.webContents.once('did-finish-load', () => {
     checkReminders();
-    setInterval(checkReminders, CHECK_EVERY);
+    setInterval(() => { checkReminders(); maybeChat(); }, CHECK_EVERY);
   });
 }
 
@@ -212,6 +227,24 @@ function checkReminders() {
   }
 }
 
+// 자리에 있고 다른 말풍선이나 메모 창이 없을 때만 말을 건다. 하루의 첫마디는 인사다.
+const chatGap = () => CHAT.gap || chat.gap(settings.chat);
+
+function maybeChat() {
+  const now = new Date();
+  if (!settings.bubbles || settings.chat === 'off' || !chat.awake(now)) return;
+  if (bubbles.current) { chatAt = Math.max(chatAt, Date.now() + (CHAT.gap || CHAT.afterBubble)); return; }
+  if (panel.isVisible() || dragTimer || powerMonitor.getSystemIdleTime() > CHAT.away) return;
+  const today = remind.dayKey(now);
+  const first = settings.chatDay !== today;
+  if (!chatAt && !first) chatAt = Date.now() + chatGap();
+  if (Date.now() < chatAt) return;
+  const text = first ? chat.hello(now) : chat.line(now, settings.said);
+  saveSettings({ chatDay: today, said: first ? settings.said : chat.remember(settings.said, text) });
+  chatAt = Date.now() + chatGap();
+  bubbles.add({ kind: 'chat', key: 'chat', text });
+}
+
 function announce(id) {
   const memo = store.get(id);
   if (!memo || !settings.bubbles) return;
@@ -224,6 +257,7 @@ function pruneBubbles() {
   bubbles.prune((b) => {
     if (!settings.bubbles) return false;
     if (b.kind === 'digest') return true;
+    if (b.kind === 'chat') return settings.chat !== 'off';
     const memo = store.get(b.id);
     if (b.kind === 'reminder') return Boolean(memo) && remind.targets(memo).some((t) => t.due === b.due);
     return b.kind === 'failed' ? memo?.status === 'failed' : Boolean(memo);
@@ -260,6 +294,13 @@ function updateMenu() {
       label: '글꼴',
       submenu: Object.entries(FONTS).map(([id, label]) => ({ label, type: 'radio', checked: settings.font === id, click: () => setFont(id) })),
     },
+    {
+      label: 'Raymo가 말 걸기',
+      submenu: Object.entries({ off: '끄기', some: '가끔', often: '자주' }).map(([id, label]) => ({
+        label, type: 'radio', checked: settings.chat === id,
+        click: () => { saveSettings({ chat: id }); chatAt = 0; pruneBubbles(); },
+      })),
+    },
     { label: '혼자 떠다니기', type: 'checkbox', checked: settings.wander, click: (item) => saveSettings({ wander: item.checked }) },
   ];
   if (app.isPackaged) {
@@ -280,7 +321,7 @@ function broadcast() {
   const list = store.list();
   const failed = list.filter((m) => m.status === 'failed').length;
   for (const win of [pet, panel]) {
-    if (!win.isDestroyed()) win.webContents.send('changed', { pending: queue.length + (working ? 1 : 0), failed, ringing: bubbles.current?.kind === 'reminder' });
+    if (!win.isDestroyed()) win.webContents.send('changed', { pending: queue.length + (working ? 1 : 0), failed, ringing: bubbles.current?.kind === 'reminder', talking: bubbles.current?.kind === 'chat' });
   }
 }
 
@@ -400,6 +441,7 @@ handle('open-link', (url) => {
 
 handle('resize-pet', (step) => setPetSize(settings.size + Math.sign(step)));
 handle('pet-menu', () => menu.popup());
+handle('toggle-full', () => setPanelFull(!panelFull));
 handle('hide-panel', () => panel.hide());
 handle('toggle-panel', () => (panel.isVisible() ? panel.hide() : showPanel()));
 
@@ -415,6 +457,37 @@ ipcMain.on('drag-start', () => {
     if (panel.isVisible()) placePanel();
     if (bubble.isVisible()) placeBubble();
   }, 16);
+});
+
+// 투명한 창은 Windows에서 가장자리로 크기를 바꿀 수 없어 직접 늘이고 줄인다.
+ipcMain.on('size-start', (_e, edge) => {
+  clearInterval(sizeTimer);
+  if (panelFull) return;
+  const from = screen.getCursorScreenPoint();
+  const b = panel.getBounds();
+  const area = screen.getDisplayMatching(b).workArea;
+  const right = b.x + b.width;
+  const bottom = b.y + b.height;
+  const fit = (n, min, max) => Math.round(Math.max(min, Math.min(n, max)));
+  sizeTimer = setInterval(() => {
+    const now = screen.getCursorScreenPoint();
+    const dx = now.x - from.x;
+    const dy = now.y - from.y;
+    const next = { ...b };
+    if (edge.includes('e')) next.width = fit(b.width + dx, PANEL_MIN.width, area.x + area.width - b.x);
+    if (edge.includes('s')) next.height = fit(b.height + dy, PANEL_MIN.height, area.y + area.height - b.y);
+    if (edge.includes('w')) { next.width = fit(b.width - dx, PANEL_MIN.width, right - area.x); next.x = right - next.width; }
+    if (edge.includes('n')) { next.height = fit(b.height - dy, PANEL_MIN.height, bottom - area.y); next.y = bottom - next.height; }
+    panel.setBounds(next);
+  }, 16);
+});
+
+ipcMain.on('size-end', () => {
+  if (!sizeTimer) return;
+  clearInterval(sizeTimer);
+  sizeTimer = null;
+  const { width, height } = panel.getBounds();
+  saveSettings({ panel: { width, height } });
 });
 
 ipcMain.on('drag-end', () => {

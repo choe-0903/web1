@@ -6,7 +6,7 @@ let flash = null;
 let flashTimer;
 
 function draw() {
-  const state = hover ? 'hover' : flash ?? (status.ringing ? 'ring' : status.pending ? 'busy' : status.failed ? 'failed' : 'idle');
+  const state = hover ? 'hover' : flash ?? (status.ringing ? 'ring' : status.talking ? 'hover' : status.pending ? 'busy' : status.failed ? 'failed' : 'idle');
   pet.dataset.state = state;
 }
 

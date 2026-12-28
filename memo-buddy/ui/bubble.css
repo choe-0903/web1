@@ -4,6 +4,7 @@ body { padding: 14px 12px; }
 #close { position: absolute; top: 7px; right: 7px; }
 #lead { padding-right: 28px; font-size: 14px; color: var(--muted); }
 #lead.urgent { color: var(--ink); font-weight: 700; }
+#chat { padding-right: 24px; font-size: 16px; }
 #title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.3; }
 .note { margin-top: 2px; }
 .note.due { font-weight: 700; }

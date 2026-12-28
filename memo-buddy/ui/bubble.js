@@ -17,6 +17,7 @@ const note = (text, className = '') => el('p', { className: `note ${className}`,
 const PROMISE = { before: '30분 전에 알려드릴게요', at: '그때 알려드릴게요', morning: '그날 아침에 알려드릴게요' };
 
 const VIEWS = {
+  chat: (b) => [el('p', { id: 'chat', textContent: b.text })],
   saved: (b) => [
     lead('넣어뒀어요'), title(b.title),
     ...(b.due ? [note(formatDue(b.due), 'due')] : []),
@@ -44,7 +45,7 @@ const VIEWS = {
     ];
   },
 };
-const STAY = { saved: 8000, failed: 12000 }; // 나머지는 답할 때까지 남는다
+const STAY = { chat: 8000, saved: 8000, failed: 12000 }; // 나머지는 답할 때까지 남는다
 
 function startTimer() {
   clearTimeout(hideTimer);

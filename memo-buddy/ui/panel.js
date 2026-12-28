@@ -175,6 +175,22 @@ $('form').addEventListener('submit', (e) => { e.preventDefault(); save(); });
 $('ask').addEventListener('click', ask);
 $('clear').addEventListener('click', showAll);
 $('close').addEventListener('click', () => buddy.hidePanel());
+let full = false;
+$('full').addEventListener('click', () => { buddy.toggleFull(); input.focus(); });
+document.querySelector('header').addEventListener('dblclick', (e) => { if (!e.target.closest('button')) buddy.toggleFull(); });
+buddy.onFull((on) => {
+  full = on;
+  document.body.classList.toggle('full', on);
+  $('full').ariaLabel = on ? '원래 크기로' : '전체 화면';
+});
+for (const edge of document.querySelectorAll('#edges i')) {
+  edge.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    edge.setPointerCapture(e.pointerId);
+    buddy.sizeStart(edge.dataset.edge);
+  });
+  edge.addEventListener('lostpointercapture', () => buddy.sizeEnd());
+}
 input.addEventListener('keydown', (e) => {
   // 한글을 조합하는 중의 Enter는 글자를 확정하는 키다.
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
@@ -184,7 +200,7 @@ input.addEventListener('paste', (e) => {
   const files = [...e.clipboardData.files];
   if (files.length && !e.clipboardData.getData('text/plain')) { e.preventDefault(); save(files); }
 });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) buddy.hidePanel(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { if (full) buddy.toggleFull(); else buddy.hidePanel(); } });
 
 $('drop').prepend(ray());
 acceptDrops({

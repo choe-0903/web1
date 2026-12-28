@@ -1,6 +1,6 @@
 {
   "name": "noteray",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "바탕화면에 떠다니는 Claude 메모 앱",
   "author": "choe-0903",
   "private": true,

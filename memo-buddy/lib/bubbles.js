@@ -1,5 +1,5 @@
 // 말풍선을 한 번에 하나씩 보여주는 줄. 알림이 저장 안내보다 먼저다.
-const ORDER = { reminder: 0, digest: 1, failed: 2, saved: 3 };
+const ORDER = { reminder: 0, digest: 1, failed: 2, saved: 3, chat: 4 };
 
 class Bubbles {
   constructor({ show, hide }) {
@@ -11,7 +11,8 @@ class Bubbles {
     if (all.some((b) => b?.key === bubble.key)) return;
     this.queue.push({ ...bubble, serial: ++this.serial });
     this.queue.sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.serial - b.serial);
-    this.next();
+    if (this.current?.kind === 'chat') this.finish(this.current.serial); // 잡담은 바로 비켜준다
+    else this.next();
   }
 
   next() {
