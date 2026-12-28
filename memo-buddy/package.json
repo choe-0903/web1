@@ -1,0 +1,29 @@
+{
+  "name": "memo-buddy",
+  "version": "0.1.0",
+  "description": "바탕화면에 떠다니는 Claude 메모 비서",
+  "author": "choe-0903",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "npx --yes electron-builder@26.18.0 --win zip --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  },
+  "build": {
+    "appId": "com.choe0903.memobuddy",
+    "productName": "MemoBuddy",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "ui/**"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    }
+  }
+}

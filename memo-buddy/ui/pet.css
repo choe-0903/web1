@@ -1,0 +1,3 @@
+/* 임시 모양. Juice 디자인을 받으면 이 파일과 캐릭터를 교체한다. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+#pet { width: 100%; height: 100%; padding: 0; border: 0; background: transparent; font-size: 48px; cursor: pointer; user-select: none; }

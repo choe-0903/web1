@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>메모 비서</title>
+<link rel="stylesheet" href="panel.css">
+<header>
+  <strong>메모 비서</strong>
+  <button id="close" aria-label="닫기">닫기</button>
+</header>
+<form id="form">
+  <textarea id="input" rows="4" aria-label="메모나 질문" placeholder="메모하거나 물어보세요. 파일과 캡처도 넣을 수 있어요."></textarea>
+  <div>
+    <button type="submit">메모하기 (Enter)</button>
+    <button type="button" id="ask">메모에서 찾기</button>
+  </div>
+  <small id="hint"></small>
+</form>
+<p id="notice" role="status" hidden></p>
+<section id="answer" hidden>
+  <p id="answer-text"></p>
+  <button id="clear">전체 메모 보기</button>
+</section>
+<main id="list"></main>
+<script src="drop.js"></script>
+<script src="panel.js"></script>
+</html>

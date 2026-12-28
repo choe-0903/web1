@@ -1,0 +1,14 @@
+/* 임시 모양. Juice 디자인을 받으면 이 파일을 교체한다. 지금은 배치만 잡아 둔다. */
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; gap: 8px; padding: 12px; font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; border: 1px solid GrayText; }
+header { display: flex; justify-content: space-between; align-items: center; }
+textarea { width: 100%; font: inherit; resize: none; }
+main { flex: 1; overflow-y: auto; min-height: 0; }
+article { border-top: 1px solid GrayText; padding: 8px 0; overflow-wrap: anywhere; }
+article p, #notice, #answer-text { margin: 4px 0; white-space: pre-wrap; }
+#answer { max-height: 200px; overflow-y: auto; flex: none; }
+article label { display: block; }
+.done { text-decoration: line-through; }

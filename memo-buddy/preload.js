@@ -1,0 +1,33 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+async function call(name, ...args) {
+  const r = await ipcRenderer.invoke(name, ...args);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+}
+
+// 탐색기에서 온 파일은 경로로, 붙여넣은 캡처나 브라우저 이미지는 내용으로 넘긴다.
+async function describe(file) {
+  const path = webUtils.getPathForFile(file);
+  const name = file.name || 'image.png';
+  if (path) return { name, path };
+  if (file.size > 100 * 1024 * 1024) throw new Error(`100MB가 넘는 파일은 넣을 수 없어요: ${name}`);
+  return { name, data: new Uint8Array(await file.arrayBuffer()) };
+}
+
+contextBridge.exposeInMainWorld('buddy', {
+  state: () => call('state'),
+  add: async (body, files = []) => call('add', body, await Promise.all(files.map(describe))),
+  ask: (q) => call('ask', q),
+  retry: (id) => call('retry', id),
+  toggleTodo: (id, i, done) => call('toggle-todo', id, i, done),
+  remove: (id) => call('remove', id),
+  showFile: (id, name) => call('show-file', id, name),
+  openLink: (url) => call('open-link', url),
+  hidePanel: () => call('hide-panel'),
+  togglePanel: () => call('toggle-panel'),
+  dragStart: () => ipcRenderer.send('drag-start'),
+  dragEnd: () => ipcRenderer.send('drag-end'),
+  onChanged: (fn) => ipcRenderer.on('changed', (_e, s) => fn(s)),
+  onFocusInput: (fn) => ipcRenderer.on('focus-input', () => fn()),
+});
