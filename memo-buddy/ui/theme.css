@@ -1,0 +1,27 @@
+@font-face { font-family: Pretendard; src: url(font/PretendardVariable.woff2) format("woff2"); font-weight: 45 920; }
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#fff, #06202f);
+  --field: light-dark(#edf6fa, #0f3145);
+  --line: light-dark(#cfe0e9, #1f4a62);
+  --ink: light-dark(#00243d, #e8f4f9);
+  --muted: light-dark(#4d6675, #9dbccb);
+  --blue: light-dark(#0a6e93, #6cc8e6);
+  --fill: light-dark(#00243d, #42b0d5);
+  --on-fill: light-dark(#fff, #00243d);
+  --alert: light-dark(#b8370f, #ff9d7a);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body { padding: 12px; color: var(--ink); font: 14px/1.55 Pretendard, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; font-weight: 600; color: inherit; border: 0; border-radius: 4px; background: none; padding: 6px 12px; cursor: pointer; }
+button:hover { background: var(--field); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.primary { background: var(--fill); color: var(--on-fill); }
+.primary:hover { background: color-mix(in srgb, var(--fill) 85%, #42b0d5); }
+.icon { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--muted); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon svg { width: 16px; height: 16px; }

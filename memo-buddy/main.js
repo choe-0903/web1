@@ -1,19 +1,23 @@
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, powerMonitor, screen, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Store } = require('./lib/store');
 const claude = require('./lib/claude');
+const remind = require('./lib/remind');
+const { Bubbles } = require('./lib/bubbles');
 
 const SHORTCUT = 'Control+Alt+M';
-const PET = { width: 104, height: 112 };
+const PET = { width: 136, height: 112 };
 const PANEL = { width: 404, height: 604 }; // 그림자 여백 12px 포함
+const BUBBLE_WIDTH = 324;
+const CHECK_EVERY = 20_000;
 const WANDER = { wait: Number(process.env.MEMO_BUDDY_WANDER_MS) || 15_000, glide: 6_000 };
 const MAX_FILE = 100 * 1024 * 1024;
 
-let store, pet, panel, tray, settingsFile;
+let store, pet, panel, bubble, bubbles, tray, settingsFile;
 let dragTimer = null;
 let shortcutOk = true;
-let settings = { wander: true };
+let settings = { wander: true, bubbles: true, digestDay: null };
 let glideTimer = null;
 const queue = [];
 let working = false;
@@ -31,8 +35,10 @@ function start() {
   try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile, 'utf8')) }; } catch { /* 첫 실행 */ }
   createPet();
   createPanel();
+  createBubble();
   createTray();
   shortcutOk = globalShortcut.register(SHORTCUT, showPanel);
+  powerMonitor.on('resume', checkReminders);
   screen.on('display-removed', keepPetVisible);
   screen.on('display-metrics-changed', keepPetVisible);
   // 지난번에 정리하다 꺼진 메모를 이어서 정리한다.
@@ -73,6 +79,7 @@ function createPet() {
   if (Number.isFinite(settings.x) && Number.isFinite(settings.y)) pos = { x: settings.x, y: settings.y };
   pet = createWindow('pet.html', { ...clamp({ ...pos, ...PET }), transparent: true, hasShadow: false });
   pet.once('ready-to-show', () => pet.showInactive());
+  pet.webContents.on('did-finish-load', broadcast); // 화면이 뜨기 전에 바뀐 상태를 전한다
   scheduleWander();
 }
 
@@ -83,7 +90,7 @@ function saveSettings(patch) {
 
 // 가끔 가까운 곳으로 천천히 떠간다. 쓰려고 다가오거나 메모 창이 열려 있으면 멈춘다.
 function canWander() {
-  if (!settings.wander || dragTimer || panel.isVisible()) return false;
+  if (!settings.wander || dragTimer || panel.isVisible() || bubble.isVisible()) return false;
   const c = screen.getCursorScreenPoint();
   const b = pet.getBounds();
   return Math.hypot(c.x - b.x - b.width / 2, c.y - b.y - b.height / 2) > 180;
@@ -100,9 +107,10 @@ function glide() {
   const distance = 80 + Math.random() * 160;
   const to = clamp({ ...from, x: from.x + Math.cos(angle) * distance, y: from.y + Math.sin(angle) * distance });
   const began = Date.now();
+  pet.webContents.send('walk', { on: true, dir: to.x > from.x ? 'right' : 'left' });
   glideTimer = setInterval(() => {
     const t = Math.min((Date.now() - began) / WANDER.glide, 1);
-    if (!canWander() || t === 1) { clearInterval(glideTimer); glideTimer = null; return; }
+    if (!canWander() || t === 1) { clearInterval(glideTimer); glideTimer = null; pet.webContents.send('walk', { on: false }); return; }
     const ease = t * t * (3 - 2 * t);
     pet.setBounds({ x: Math.round(from.x + (to.x - from.x) * ease), y: Math.round(from.y + (to.y - from.y) * ease), ...PET });
   }, 33);
@@ -132,7 +140,75 @@ function showPanel() {
   panel.webContents.send('focus-input');
 }
 
-function keepPetVisible() { pet.setBounds(clamp(pet.getBounds())); }
+function openMemo(id) {
+  showPanel();
+  panel.webContents.send('focus-memo', id);
+}
+
+function keepPetVisible() {
+  pet.setBounds(clamp(pet.getBounds()));
+  if (bubble.isVisible()) placeBubble();
+}
+
+// ---------- 말풍선과 알림 ----------
+
+function createBubble() {
+  // 입력 중인 창의 포커스를 뺏지 않는다.
+  bubble = createWindow('bubble.html', { width: BUBBLE_WIDTH, height: 160, transparent: true, hasShadow: false, focusable: false });
+  bubbles = new Bubbles({
+    show: (b) => { bubble.webContents.send('bubble', b); broadcast(); },
+    hide: () => { bubble.hide(); broadcast(); },
+  });
+  bubble.webContents.once('did-finish-load', () => {
+    checkReminders();
+    setInterval(checkReminders, CHECK_EVERY);
+  });
+}
+
+function placeBubble(height = bubble.getBounds().height) {
+  const p = pet.getBounds();
+  const area = screen.getDisplayMatching(p).workArea;
+  const side = p.y - height + 10 >= area.y ? 'above' : 'below';
+  const b = clamp({
+    x: p.x + p.width / 2 - BUBBLE_WIDTH / 2,
+    y: side === 'above' ? p.y - height + 10 : p.y + p.height - 6,
+    width: BUBBLE_WIDTH, height,
+  });
+  bubble.setBounds(b);
+  // 꼬리 위치는 말풍선 본체(좌우 여백 12px 안쪽) 기준
+  const tail = Math.max(28, Math.min(p.x + p.width / 2 - b.x - 12, BUBBLE_WIDTH - 24 - 28));
+  bubble.webContents.send('bubble-place', { side, tail });
+}
+
+function checkReminders() {
+  if (!settings.bubbles) return;
+  const now = new Date();
+  const memos = store.list();
+  for (const r of remind.dueReminders(memos, now)) bubbles.add({ kind: 'reminder', key: `${r.id} ${r.due}`, ...r });
+  if (remind.digestReady(now, settings.digestDay)) {
+    saveSettings({ digestDay: remind.dayKey(now) });
+    const d = remind.digest(memos, now);
+    if (d.today.length || d.overdue.length) bubbles.add({ kind: 'digest', key: 'digest', ...d });
+  }
+}
+
+function announce(id) {
+  const memo = store.get(id);
+  if (!memo || !settings.bubbles) return;
+  if (memo.status === 'failed') bubbles.add({ kind: 'failed', key: 'failed', id, title: memo.title, error: memo.error });
+  else if (!panel.isVisible()) bubbles.add({ kind: 'saved', key: `saved ${id}`, id, title: memo.title, ...remind.promise(memo, new Date()) });
+}
+
+// 메모 창에서 지우거나 끝낸 일의 말풍선은 거둔다.
+function pruneBubbles() {
+  bubbles.prune((b) => {
+    if (!settings.bubbles) return false;
+    if (b.kind === 'digest') return true;
+    const memo = store.get(b.id);
+    if (b.kind === 'reminder') return Boolean(memo) && remind.targets(memo).some((t) => t.due === b.due);
+    return b.kind === 'failed' ? memo?.status === 'failed' : Boolean(memo);
+  });
+}
 
 function createTray() {
   tray = new Tray(path.join(__dirname, 'ui', 'tray.png'));
@@ -141,6 +217,10 @@ function createTray() {
   const items = [
     { label: '메모 열기', click: showPanel },
     { label: '메모 폴더 열기', click: () => shell.openPath(store.root) },
+    {
+      label: '말풍선과 알림', type: 'checkbox', checked: settings.bubbles,
+      click: (item) => { saveSettings({ bubbles: item.checked }); pruneBubbles(); checkReminders(); },
+    },
     { label: '혼자 떠다니기', type: 'checkbox', checked: settings.wander, click: (item) => saveSettings({ wander: item.checked }) },
   ];
   if (app.isPackaged) {
@@ -160,7 +240,7 @@ function broadcast() {
   const list = store.list();
   const failed = list.filter((m) => m.status === 'failed').length;
   for (const win of [pet, panel]) {
-    if (!win.isDestroyed()) win.webContents.send('changed', { pending: queue.length + (working ? 1 : 0), failed });
+    if (!win.isDestroyed()) win.webContents.send('changed', { pending: queue.length + (working ? 1 : 0), failed, ringing: bubbles.current?.kind === 'reminder' });
   }
 }
 
@@ -184,6 +264,7 @@ async function work() {
     } catch (e) {
       store.update(memo.id, { status: 'failed', error: e.message });
     }
+    announce(memo.id);
   }
   working = false;
   broadcast();
@@ -226,17 +307,46 @@ handle('ask', async (question) => {
 
 handle('retry', (id) => {
   if (store.update(id, { status: 'pending', error: null })) enqueue(id);
+  pruneBubbles();
 });
 
 handle('toggle-todo', (id, index, done) => {
   const memo = store.get(id);
   if (!memo?.todos[index]) return;
   store.update(id, { todos: memo.todos.map((t, i) => (i === index ? { ...t, done: Boolean(done) } : t)) });
+  pruneBubbles();
   broadcast();
 });
 
-handle('remove', async (id) => {
+async function removeMemo(id) {
   await store.remove(id, (p) => shell.trashItem(p));
+  pruneBubbles();
+  broadcast();
+}
+handle('remove', removeMemo);
+
+handle('bubble-ready', (serial, height) => {
+  if (bubbles.current?.serial !== serial) return;
+  placeBubble(Math.min(Math.max(Math.round(height), 60), 480));
+  bubble.showInactive();
+});
+
+handle('bubble-action', async (serial, name, itemId) => {
+  const b = bubbles.current;
+  if (b?.serial !== serial) return;
+  const memo = store.get(b.id);
+  // 메모를 열어 보는 것만으로는 알림을 끝낸 것으로 치지 않는다.
+  if (name === 'open') openMemo(b.kind === 'digest' ? itemId : b.id);
+  if (b.kind === 'reminder' && memo) {
+    if (name === 'open') return;
+    const now = new Date();
+    if (name === 'complete') store.update(b.id, remind.complete(memo, b.due));
+    if (name === 'snooze') store.update(b.id, remind.snooze(memo, b.due, now));
+    if (name === 'close') store.update(b.id, remind.dismiss(memo, b.due));
+  }
+  bubbles.finish(serial);
+  if (name === 'undo') await removeMemo(b.id);
+  if (name === 'retry' && store.update(b.id, { status: 'pending', error: null })) enqueue(b.id);
   broadcast();
 });
 
@@ -261,6 +371,7 @@ ipcMain.on('drag-start', () => {
     const now = screen.getCursorScreenPoint();
     pet.setBounds({ x: x + now.x - from.x, y: y + now.y - from.y, ...PET });
     if (panel.isVisible()) placePanel();
+    if (bubble.isVisible()) placeBubble();
   }, 16);
 });
 

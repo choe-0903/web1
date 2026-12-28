@@ -1,12 +1,12 @@
 const pet = document.getElementById('pet');
-pet.append(pouch());
+pet.append(sheep());
 let status = { pending: 0, failed: 0 };
 let hover = false;
 let flash = null;
 let flashTimer;
 
 function draw() {
-  const state = hover ? 'hover' : flash ?? (status.pending ? 'busy' : status.failed ? 'failed' : 'idle');
+  const state = hover ? 'hover' : flash ?? (status.ringing ? 'ring' : status.pending ? 'busy' : status.failed ? 'failed' : 'idle');
   pet.dataset.state = state;
 }
 
@@ -46,5 +46,6 @@ acceptDrops({
   onSaved: () => show('saved', '저장했어요'),
   onError: (message) => show('error', message),
 });
+buddy.onWalk(({ on, dir }) => { pet.dataset.walk = on; if (dir) pet.dataset.dir = dir; });
 buddy.onChanged((s) => { status = s; draw(); });
 draw();

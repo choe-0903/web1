@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const FIELDS = ['id', 'created', 'status', 'error', 'title', 'summary', 'category', 'due', 'todos', 'attachments'];
+const FIELDS = ['id', 'created', 'status', 'error', 'title', 'summary', 'category', 'due', 'todos', 'attachments', 'remind'];
 const ID = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 
 function serialize(memo) {
@@ -23,6 +23,7 @@ function parse(text) {
   if (!ID.test(memo.id)) throw new Error('id가 올바르지 않습니다');
   memo.todos ??= [];
   memo.attachments ??= [];
+  memo.remind ??= {};
   return memo;
 }
 
@@ -88,7 +89,7 @@ class Store {
       const title = (body.trim().split('\n')[0] || attachments[0] || '메모').slice(0, 60);
       const memo = {
         id, created: now.toISOString(), status: 'pending', error: null,
-        title, summary: '', category: '', due: null, todos: [], attachments, body,
+        title, summary: '', category: '', due: null, todos: [], attachments, remind: {}, body,
       };
       this.save(memo);
       return memo;

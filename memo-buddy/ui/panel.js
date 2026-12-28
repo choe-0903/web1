@@ -18,24 +18,6 @@ function notice(text) {
 }
 const attempt = (promise) => promise.catch((e) => notice(e.message));
 
-const DAY = 24 * 60 * 60 * 1000;
-const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-function dayName(date) {
-  const diff = Math.round((midnight(date) - midnight(new Date())) / DAY);
-  const near = { '-1': '어제', 0: '오늘', 1: '내일' }[diff];
-  if (near) return near;
-  const year = date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
-  return date.toLocaleDateString('ko-KR', { ...year, month: 'long', day: 'numeric', weekday: 'short' });
-}
-const clock = (date) => date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-
-function formatDue(due) {
-  const hasTime = due.includes('T');
-  const date = new Date(hasTime ? due : `${due}T00:00`);
-  return hasTime ? `${dayName(date)} ${clock(date)}` : dayName(date);
-}
-
 const ICONS = {
   trash: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5',
   link: 'M6.5 9.5l3-3M7.5 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M8.5 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1',
@@ -52,12 +34,13 @@ function icon(name) {
 }
 const chip = (name, text, title, onclick) => el('button', { title, onclick }, icon(name), el('span', { textContent: text }));
 
+let spotlight = null; // 말풍선에서 열어 잠깐 강조할 메모
 const opened = new Set(); // 원문을 펼쳐 둔 메모. 다시 그려도 유지한다.
 
 function card(memo) {
   const trash = el('button', { className: 'icon', title: '휴지통으로 보내기', onclick: () => attempt(buddy.remove(memo.id)) }, icon('trash'));
   trash.setAttribute('aria-label', `${memo.title} 휴지통으로 보내기`);
-  const node = el('article', {}, el('div', { className: 'row' }, el('h3', { textContent: memo.title }), trash));
+  const node = el('article', { id: `memo-${memo.id}`, className: memo.id === spotlight ? 'focus' : '' }, el('div', { className: 'row' }, el('h3', { textContent: memo.title }), trash));
   if (memo.due) node.append(el('p', { className: 'due', textContent: formatDue(memo.due) }));
   if (memo.status === 'pending') node.append(el('p', { className: 'working', textContent: 'Claude가 정리하고 있어요' }));
   if (memo.status === 'failed') {
@@ -87,8 +70,8 @@ function card(memo) {
 function draw() {
   const list = $('list');
   if (!memos.length) {
-    list.replaceChildren(el('div', { className: 'empty' }, pouch(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
-      el('p', { textContent: '글, 링크, 파일을 주머니에 끌어다 놓거나 위에 적어 보세요.' })));
+    list.replaceChildren(el('div', { className: 'empty' }, sheep(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
+      el('p', { textContent: '글, 링크, 파일을 양에게 끌어다 놓거나 위에 적어 보세요.' })));
     return;
   }
   const nodes = [];
@@ -154,12 +137,19 @@ input.addEventListener('paste', (e) => {
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) buddy.hidePanel(); });
 
-$('drop').prepend(pouch());
+$('drop').prepend(sheep());
 acceptDrops({
   onHover: (on) => { document.body.dataset.drop = on; },
   onSaved: () => { showAll(); notice('저장했어요.'); },
   onError: notice,
 });
 buddy.onChanged(refresh);
+buddy.onFocusMemo(async (id) => {
+  spotlight = id;
+  setTimeout(() => { spotlight = null; }, 1800);
+  showAll();
+  await refresh();
+  $(`memo-${id}`)?.scrollIntoView({ block: 'center' });
+});
 buddy.onFocusInput(() => input.focus());
 refresh();
