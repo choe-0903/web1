@@ -1,29 +1,31 @@
-.sheep { display: block; }
-.sheep svg { display: block; width: 100%; height: 100%; overflow: visible; stroke: none; }
-.sheep .flip { transform-origin: 16px 0; }
-[data-dir="right"] .sheep .flip { transform: scaleX(-1); }
+.ray { display: block; }
+.ray svg { display: block; width: 100%; height: 100%; overflow: visible; stroke: none; }
+.ray .flip { transform-origin: 9.5px 0; }
+/* 테두리가 없는 연회색이라 흰 창 위에서도 보이게 옅은 그림자를 둔다. */
+.ray svg { filter: drop-shadow(0 1px 1.5px rgb(0 20 40 / .45)); }
+[data-dir="right"] .ray .flip { transform: scaleX(-1); }
 
-.sheep :is(.legsWalkA, .legsWalkB, .eyesClosed, .eyesWide, .eyesSmug, .worry, .mouthOpen, .mouthSmirk, .mouthSad) { visibility: hidden; }
-:is([data-state="hover"], [data-state="ring"], [data-state="saved"]) .sheep :is(.eyesHalf, .pupils) { visibility: hidden; }
-:is([data-state="hover"], [data-state="saved"], [data-state="error"], [data-state="failed"]) .sheep .mouthFlat { visibility: hidden; }
-[data-state="hover"] .sheep :is(.eyesWide, .mouthOpen) { visibility: visible; }
-[data-state="ring"] .sheep .eyesWide { visibility: visible; }
-[data-state="saved"] .sheep :is(.eyesSmug, .mouthSmirk) { visibility: visible; }
-:is([data-state="error"], [data-state="failed"]) .sheep :is(.worry, .mouthSad) { visibility: visible; }
+.ray :is(.poseA, .poseB, .eyesClosed, .eyesWide, .eyesSmug, .worry, .mouthOpen, .mouthSmirk, .mouthSad) { visibility: hidden; }
+:is([data-state="hover"], [data-state="ring"], [data-state="saved"]) .ray .pupils { visibility: hidden; }
+:is([data-state="hover"], [data-state="saved"], [data-state="error"], [data-state="failed"]) .ray .mouthFlat { visibility: hidden; }
+[data-state="hover"] .ray :is(.eyesWide, .mouthOpen) { visibility: visible; }
+[data-state="ring"] .ray .eyesWide { visibility: visible; }
+[data-state="saved"] .ray :is(.eyesSmug, .mouthSmirk) { visibility: visible; }
+:is([data-state="error"], [data-state="failed"]) .ray :is(.worry, .mouthSad) { visibility: visible; }
 
 /* 픽셀 그림답게 한 칸씩 끊어서 움직인다. */
 @media (prefers-reduced-motion: no-preference) {
-  #pet .nod { animation: nod 1.8s step-end infinite; }
-  [data-state="idle"] .sheep :is(.eyesHalf, .pupils) { animation: blink-off 4.6s step-end infinite; }
-  [data-state="idle"] .sheep .eyesClosed { animation: blink-on 4.6s step-end infinite; }
-  [data-state="busy"] .sheep .pupils { animation: look 1.6s step-end infinite; }
-  [data-state="saved"] .sheep .jump { animation: hop .45s step-end 2; }
-  [data-state="ring"] .sheep .jump { animation: hop .45s step-end infinite; }
-  [data-walk="true"] .sheep .legsStand { visibility: hidden; }
-  [data-walk="true"] .sheep .legsWalkA { animation: blink-off-half .4s step-end infinite; }
-  [data-walk="true"] .sheep .legsWalkB { animation: blink-on-half .4s step-end infinite; }
+  #pet .ray .jump { animation: float 2.4s step-end infinite; }
+  [data-state="idle"] .ray .pupils { animation: blink-off 4.6s step-end infinite; }
+  [data-state="idle"] .ray .eyesClosed { animation: blink-on 4.6s step-end infinite; }
+  [data-state="busy"] .ray .pupils { animation: look 1.6s step-end infinite; }
+  #pet[data-state="saved"] .ray .jump { animation: hop .45s step-end 2; }
+  #pet[data-state="ring"] .ray .jump { animation: hop .45s step-end infinite; }
+  [data-walk="true"] .ray .poseRest { visibility: hidden; }
+  [data-walk="true"] .ray .poseA { animation: blink-off-half .4s step-end infinite; }
+  [data-walk="true"] .ray .poseB { animation: blink-on-half .4s step-end infinite; }
 }
-@keyframes nod { 0% { transform: none; } 50% { transform: translateY(1px); } }
+@keyframes float { 0% { transform: none; } 50% { transform: translateY(-1px); } }
 @keyframes hop { 0% { transform: none; } 25% { transform: translateY(-1px); } 45% { transform: translateY(-2px); } 70% { transform: translateY(-1px); } 90% { transform: none; } }
 @keyframes blink-off { 0% { visibility: visible; } 96% { visibility: hidden; } }
 @keyframes blink-on { 0% { visibility: hidden; } 96% { visibility: visible; } }

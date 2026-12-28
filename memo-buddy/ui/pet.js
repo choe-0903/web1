@@ -1,6 +1,6 @@
 const pet = document.getElementById('pet');
-pet.append(sheep());
 let status = { pending: 0, failed: 0 };
+pet.append(ray());
 let hover = false;
 let flash = null;
 let flashTimer;

@@ -45,12 +45,12 @@ summary { width: fit-content; color: var(--muted); cursor: pointer; }
 details p { padding: 6px 0 0; white-space: pre-wrap; }
 
 .empty { display: grid; justify-items: center; align-content: center; gap: 4px; height: 100%; text-align: center; color: var(--muted); }
-.empty .sheep { width: 128px; margin-bottom: 6px; }
+.empty .ray { width: 128px; margin-bottom: 6px; }
 .empty strong { color: var(--ink); font-size: 16px; }
 
 #notice { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 2; padding: 10px 14px; border-radius: 5px; background: var(--ink); color: var(--surface); font-weight: 500; }
 #drop { position: absolute; inset: 0; z-index: 3; display: none; place-content: center; justify-items: center; gap: 8px; background: var(--surface); font-size: 17px; pointer-events: none; }
 [data-drop="true"] #drop { display: grid; }
-#drop .sheep { width: 192px; }
+#drop .ray { width: 192px; }
 article.focus { animation: spot 1.8s ease-out; }
 @keyframes spot { from { background: var(--field); box-shadow: 0 0 0 8px var(--field); } }

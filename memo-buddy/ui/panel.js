@@ -70,8 +70,8 @@ function card(memo) {
 function draw() {
   const list = $('list');
   if (!memos.length) {
-    list.replaceChildren(el('div', { className: 'empty' }, sheep(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
-      el('p', { textContent: '글, 링크, 파일을 양에게 끌어다 놓거나 위에 적어 보세요.' })));
+    list.replaceChildren(el('div', { className: 'empty' }, ray(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
+      el('p', { textContent: '글, 링크, 파일을 가오리에게 끌어다 놓거나 위에 적어 보세요.' })));
     return;
   }
   const nodes = [];
@@ -137,7 +137,7 @@ input.addEventListener('paste', (e) => {
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) buddy.hidePanel(); });
 
-$('drop').prepend(sheep());
+$('drop').prepend(ray());
 acceptDrops({
   onHover: (on) => { document.body.dataset.drop = on; },
   onSaved: () => { showAll(); notice('저장했어요.'); },
