@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const input = $('input');
 let memos = [];
 let found = null; // 찾기 결과의 메모 id 목록
+let picked = []; // 고른 태그 (소문자). 여러 개면 모두 달린 메모만 보인다
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -37,6 +38,42 @@ const chip = (name, text, title, onclick) => el('button', { title, onclick }, ic
 let spotlight = null; // 말풍선에서 열어 잠깐 강조할 메모
 const opened = new Set(); // 원문을 펼쳐 둔 메모. 다시 그려도 유지한다.
 
+const hasTag = (memo, key) => memo.tags.some((t) => t.toLowerCase() === key);
+
+function tagButton(tag, count) {
+  const key = tag.toLowerCase();
+  const on = picked.includes(key);
+  const node = el('button', {
+    className: 'tag',
+    onclick: () => { pickTags(on ? picked.filter((t) => t !== key) : [...picked, key]); },
+  }, `#${tag}`, ...(count ? [el('small', { textContent: count })] : []));
+  node.setAttribute('aria-pressed', on);
+  return node;
+}
+
+function pickTags(keys) {
+  picked = keys;
+  found = null;
+  $('answer').hidden = true;
+  $('list').scrollTop = 0;
+  draw();
+}
+
+// 많이 쓴 태그부터. 표기는 가장 최근 메모를 따른다.
+function drawTags() {
+  const all = new Map();
+  for (const memo of memos) {
+    for (const tag of memo.tags) {
+      const entry = all.get(tag.toLowerCase()) ?? { tag, count: 0 };
+      entry.count++;
+      all.set(tag.toLowerCase(), entry);
+    }
+  }
+  picked = picked.filter((key) => all.has(key));
+  $('tags').replaceChildren(...[...all.values()].sort((a, b) => b.count - a.count).map(({ tag, count }) => tagButton(tag, count)));
+  $('tags').hidden = !all.size;
+}
+
 function card(memo) {
   const trash = el('button', { className: 'icon', title: '휴지통으로 보내기', onclick: () => attempt(buddy.remove(memo.id)) }, icon('trash'));
   trash.setAttribute('aria-label', `${memo.title} 휴지통으로 보내기`);
@@ -58,6 +95,7 @@ function card(memo) {
     ...memo.attachments.map((name) => chip('file', name, `${name} 폴더에서 보기`, () => attempt(buddy.showFile(memo.id, name)))),
   ];
   if (chips.length) node.append(el('div', { className: 'chips' }, ...chips));
+  if (memo.tags.length) node.append(el('div', { className: 'chips' }, ...memo.tags.map((t) => tagButton(t))));
   if (memo.body.trim() && memo.status === 'done') {
     const details = el('details', { open: opened.has(memo.id) }, el('summary', { textContent: '원문 보기' }), el('p', { textContent: memo.body }));
     details.addEventListener('toggle', () => (details.open ? opened.add(memo.id) : opened.delete(memo.id)));
@@ -69,6 +107,7 @@ function card(memo) {
 
 function draw() {
   const list = $('list');
+  drawTags();
   if (!memos.length) {
     list.replaceChildren(el('div', { className: 'empty' }, ray(), el('strong', { textContent: '아직 넣어둔 메모가 없어요' }),
       el('p', { textContent: '글, 링크, 파일을 가오리에게 끌어다 놓거나 위에 적어 보세요.' })));
@@ -77,7 +116,7 @@ function draw() {
   const nodes = [];
   let day = null;
   // 찾기 결과는 관련도 순이라 날짜로 묶지 않는다.
-  const shown = found ? found.map((id) => memos.find((m) => m.id === id)).filter(Boolean) : memos;
+  const shown = found ? found.map((id) => memos.find((m) => m.id === id)).filter(Boolean) : memos.filter((m) => picked.every((key) => hasTag(m, key)));
   for (const memo of shown) {
     const name = dayName(new Date(memo.created));
     if (!found && name !== day) nodes.push(el('h2', { textContent: name }));
@@ -96,7 +135,7 @@ async function refresh() {
   draw();
 }
 
-function showAll() { found = null; $('answer').hidden = true; draw(); }
+function showAll() { found = null; picked = []; $('answer').hidden = true; draw(); }
 
 async function save(files = []) {
   const body = input.value;
@@ -110,6 +149,16 @@ async function save(files = []) {
 async function ask() {
   const question = input.value.trim();
   if (!question) return notice('찾고 싶은 내용을 적어 주세요.');
+  // 태그만 적었으면 Claude에게 묻지 않고 바로 모아 본다.
+  const words = question.split(/\s+/);
+  if (words.every((w) => /^[#/]./.test(w))) {
+    const keys = words.map((w) => w.slice(1).normalize('NFC').toLowerCase());
+    const missing = keys.filter((key) => !memos.some((m) => hasTag(m, key)));
+    if (missing.length) return notice(`#${missing[0]} 태그가 달린 메모가 없어요.`);
+    input.value = '';
+    return pickTags(keys);
+  }
+  picked = [];
   $('ask').disabled = true;
   $('answer').hidden = false;
   $('answer-text').textContent = '메모를 찾고 있어요';

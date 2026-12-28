@@ -4,6 +4,7 @@ const path = require('node:path');
 const { Store } = require('./lib/store');
 const claude = require('./lib/claude');
 const remind = require('./lib/remind');
+const { parseTags } = require('./lib/tags');
 const { Bubbles } = require('./lib/bubbles');
 
 const SHORTCUT = 'Control+Alt+M';
@@ -279,7 +280,7 @@ function handle(name, fn) {
   });
 }
 
-handle('state', () => ({ memos: store.list(), shortcut: shortcutOk ? 'Ctrl+Alt+M' : null }));
+handle('state', () => ({ memos: store.list().map((m) => ({ ...m, tags: parseTags(m.body) })), shortcut: shortcutOk ? 'Ctrl+Alt+M' : null }));
 
 handle('add', async (body, files) => {
   for (const f of files) {

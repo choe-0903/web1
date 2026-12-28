@@ -13,7 +13,7 @@
     <button id="close" class="icon" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   </header>
   <form id="form">
-    <textarea id="input" rows="3" aria-label="메모나 질문" placeholder="메모하거나 물어보세요"></textarea>
+    <textarea id="input" rows="3" aria-label="메모나 질문" placeholder="메모하거나 물어보세요. #태그도 달 수 있어요"></textarea>
     <div class="actions">
       <button type="button" id="ask">메모에서 찾기</button>
       <button type="submit" class="primary">메모하기 <kbd>Enter</kbd></button>
@@ -23,6 +23,7 @@
     <p id="answer-text" role="status"></p>
     <button id="clear" class="text">전체 메모 보기</button>
   </section>
+  <nav id="tags" aria-label="태그" hidden></nav>
   <main id="list"></main>
   <p id="notice" role="status" hidden></p>
   <div id="drop" data-state="hover" aria-hidden="true"><strong>여기에 놓으면 넣어둘게요</strong></div>
